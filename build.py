@@ -3,7 +3,7 @@ import json,re,os,shutil
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 G='src/'
 t=open(G+'template2.html').read()
-s=t.replace('__MAP__',open(G+'eu.json').read()).replace('__LEAGUES__',open(G+'leagues.js').read()).replace('__PROMPTS3__',open(G+'prompts3.js').read()).replace('__PROMPTS2__',open(G+'prompts2.js').read()).replace('__PROMPTS__',open(G+'prompts.js').read())
+s=t.replace('__MAP__',open(G+'eu.json').read()).replace('__LEAGUES__',open(G+'leagues.js').read()).replace('__PROMPTS3__',open(G+'prompts3.js').read()).replace('__PROMPTS2__',open(G+'prompts2.js').read()).replace('__PROMPTS__',open(G+'prompts.js').read()).replace('__PROMPTS_NEW__',open(G+'prompts-new.js').read()).replace('__DECK__',open(G+'deck.json').read())
 def R(a,b,n=1):
     global s
     assert s.count(a)==n,(a[:80],s.count(a));s=s.replace(a,b)

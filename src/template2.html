@@ -339,6 +339,7 @@ __PROMPTS__
 __PROMPTS2__
 __PROMPTS3__
 __LEAGUES__
+__PROMPTS_NEW__
 const TIERS=[
  {n:'Missed the coach',m:0,d:'No goal. The coach left without you.',c:'#6b7486',tx:'#5b6576',on:'#fff'},
  {n:'Sell-out',m:10,d:'Tap-in. Everyone and their uncle said this.',p:.2,c:'#9aa3b2',tx:'#5f6b7d',on:'#fff'},
@@ -496,9 +497,9 @@ function dealByCat(ids,r){
   const out=[];let cats=shuffle(Object.keys(by),r);
   while(cats.length){for(const c of cats){const q=by[c].shift();if(q!==undefined)out.push(q)}cats=shuffle(cats.filter(c=>by[c].length),r)}
   return out}
-// The daily deck: a fixed order of every question. Day n takes the next 7, so no question repeats
-// until the whole bank has been used.
-const DECK=dealByCat(PROMPTS.filter(p=>p.lg==='eng').map(p=>p.id),rng(hsh('groundhopper-deck-1')));
+// The daily deck: day n takes the next 7 English questions from a planned order.
+// Fixed in src/deck.json so that adding questions never changes a day that has already been played.
+const DECK=__DECK__.eng;
 const LDECK={};for(const lg of Object.keys(ABROAD))LDECK[lg]=dealByCat(PROMPTS.filter(p=>p.lg===lg).map(p=>p.id),rng(hsh('deck-'+lg)));
 // European away days: about one day in five, at least once a week, never two days running and never the same country twice in a row.
 const ABR=Object.keys(ABROAD),SCHED=[{lg:'eng',v:0}];

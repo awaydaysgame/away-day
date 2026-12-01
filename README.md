@@ -10,4 +10,7 @@ Live: https://delicate-pithivier-0ea5d1.netlify.app
 - `assets/` – fonts, the Supabase library, settings (`config.js`), favicon, share image, privacy page.
 - `build.py` – run `python3 build.py` to rebuild `site/` from `src/` and `assets/`. Fonts, settings and the library are built into `site/index.html`.
 - `site/` – what Netlify publishes. Every push to `main` goes live.
+- `src/deck.json` – the planned order of daily English questions. Days already played never change.
+- `tools/deck.mjs` – checks every question and schedules new ones (`node tools/deck.mjs check`).
+- `WEEKLY.md` – how the weekly question update works.
 - `supabase/schema.sql` – the database tables, rules and functions.
