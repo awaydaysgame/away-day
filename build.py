@@ -15,7 +15,8 @@ R(head_old,'''<meta name="description" content="Football's daily away day quiz. 
 <meta property="og:title" content="Away Day · football's daily away day quiz">
 <meta property="og:description" content="7 questions a day. Go rare to go further.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="og.png">
+<meta property="og:image" content="https://awaydaygame.netlify.app/og.png">
+<meta property="og:url" content="https://awaydaygame.netlify.app/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#121a26">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
