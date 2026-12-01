@@ -857,6 +857,7 @@ function renderEnd(tab){
   <div style="display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap"><div class="big">${G.miles}<span style="font-size:22px"> miles</span></div><div class="pipsrow">${G.res.map(r=>sign(r.t)).join('')}</div></div>
   <h2 style="font-size:28px">${G.miles>=R.total?'The full away day. Every ground ticked off.':ri>1?`You made it as far as ${esc(last[1])}.`:'Stuck at the first ground.'}</h2>
   <div class="row" style="margin-top:12px"><button class="btn" id="cp">Copy result</button><button class="btn ghost" id="lgs">Leagues</button><button class="btn ghost" id="free">Free play</button></div>
+  ${typeof acctEndHtml==='function'?acctEndHtml():''}
   <textarea class="share" id="sh" readonly>${esc(shareText())}</textarea>
   <div class="tabs" role="tablist"><button class="tab" role="tab" data-t="answers" aria-selected="${endTab==='answers'}">All the answers</button><button class="tab" role="tab" data-t="players" aria-selected="${endTab==='players'}">Today's players</button><button class="tab" role="tab" data-t="leagues" aria-selected="${endTab==='leagues'}">Your leagues</button><button class="tab" role="tab" data-t="trip" aria-selected="${endTab==='trip'}">Your trip</button></div>`;
   let body='';

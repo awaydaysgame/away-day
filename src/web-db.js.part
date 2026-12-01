@@ -67,6 +67,7 @@ function acctHtml(){
   const msg=acctMsg?`<p class="acct-msg">${esc(acctMsg)}</p>`:'';
   if(ACCT.google)return `<div class="acct" id="acct"><p>Signed in${ACCT.email?` as <b>${esc(ACCT.email)}</b>`:''}. Your progress is saved on every device. <button class="linkbtn" data-acct="out">Sign out</button></p>${msg}</div>`;
   return `<div class="acct" id="acct"><button class="gbtn" data-acct="in">${GLOGO}<span>Sign in with Google</span></button><p>Save your progress and carry on from any phone or computer.</p>${msg}</div>`}
+function acctEndHtml(){return DB&&!ACCT.google?acctHtml():''}
 function statsNote(){return ACCT.google?'Saved to your account, so they follow you to any device.':'These stats are kept in this browser. Sign in with Google to keep them on every device.'}
 function refreshAcct(){const el=document.getElementById('acct');if(el)el.outerHTML=acctHtml()}
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-acct]');if(!b||!DB)return;
