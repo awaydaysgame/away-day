@@ -6,14 +6,80 @@ const CFG=window.AWAYDAY_CONFIG||{};
 const GAME_URL=CFG.siteUrl||(location.origin+location.pathname);
 let ME={name:'',leagues:[]},LNAMES={},STAND={};
 function aggregateFrom(j){if(!j)return null;const q={};for(const [k,v] of Object.entries(j.q||{}))q[k]={n:+v.n||0,c:v.c||{}};return{n:+j.n||0,miles:(j.miles||[]).map(Number),q}}
+// ---------- accounts ----------
+// Everyone starts with an anonymous account. "Sign in with Google" upgrades that same account (so nothing is lost),
+// and signing in on another device brings the progress kept in player_state across.
+const HOME=location.origin+location.pathname;
+let ACCT={google:false,email:''},acctMsg='',PULLED=false;
+function urlAuthError(){ // read and remove an error left by a Google sign-in before the Supabase library sees it
+  try{const q=new URLSearchParams(location.search),h=new URLSearchParams(location.hash.slice(1));
+    const code=q.get('error_code')||h.get('error_code')||q.get('error')||h.get('error');if(!code)return null;
+    const desc=(q.get('error_description')||h.get('error_description')||'').replace(/\+/g,' ');
+    history.replaceState(null,'',location.pathname);return{code,desc}}catch(e){return null}}
+function accountOf(u){const g=(u.identities||[]).find(i=>i.provider==='google');return{google:!!g&&!u.is_anonymous,email:u.email||(g&&g.identity_data&&g.identity_data.email)||''}}
 async function initDB(){
   try{
     if(!window.supabase||!CFG.supabaseUrl||!CFG.supabaseAnonKey){dbNote='Player stats are switched off on this copy of the game.';return}
-    const c=supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true}});
+    const authErr=urlAuthError();
+    const c=supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
     let {data:{session}}=await c.auth.getSession();
+    if(authErr&&/identity_already_exists|already linked/i.test(authErr.code+' '+authErr.desc)){
+      // this Google account already has Away Day progress from another device: sign in to it; this device's progress is merged in
+      await pushState(c,session);const r=await c.auth.signInWithOAuth({provider:'google',options:{redirectTo:HOME}});if(!r.error)return;acctMsg='Sign-in didn\'t work. Try again in a minute.'}
+    else if(authErr&&!/access_denied/i.test(authErr.code))acctMsg='Sign-in didn\'t work'+(authErr.desc?': '+authErr.desc:'')+'.';
     if(!session){const r=await c.auth.signInAnonymously();if(r.error)throw r.error;session=r.data.session}
-    DB=c;UID=session.user.id;CAN_WRITE=true;await syncLocal();await refreshDay()
-  }catch(e){DB=null;dbNote='Player stats are not available right now.'}}
+    DB=c;UID=session.user.id;ACCT=accountOf(session.user);CAN_WRITE=true;
+    await pullState();hookStore();await syncLocal();await refreshDay();refreshAcct()
+  }catch(e){DB=null;dbNote='Player stats are not available right now.';refreshAcct()}}
+
+// ---------- progress that follows you between devices ----------
+function mergeState(a,b){ // a = this device, b = saved copy
+  const o={...b,...a};
+  o.days={...(b.days||{}),...(a.days||{})};
+  o.grounds=[...new Set([...(b.grounds||[]),...(a.grounds||[])])];
+  o.seen=[...new Set([...(b.seen||[]),...(a.seen||[])])];
+  o.cycles=Math.max(+a.cycles||0,+b.cycles||0);
+  const ds=Object.keys(o.days).filter(d=>o.days[d]&&o.days[d].game&&/^\d{4}-\d\d-\d\d$/.test(d)).sort();
+  if(ds.length){
+    o.played=ds.length;o.best=Math.max(...ds.map(d=>+o.days[d].game.miles||0));
+    o.done=ds.filter(d=>{const g=o.days[d].game;return g.route&&g.miles>=g.route.total}).length;
+    o.last=ds[ds.length-1];let k=ds.length-1,n=1;
+    while(k>0&&Date.parse(ds[k])-Date.parse(ds[k-1])===864e5){n++;k--}o.streak=n}
+  return o}
+let pushT=null,storeSet=null;
+async function pushState(c=DB,session=null){
+  try{const uid=session?session.user.id:UID;if(!c||!uid)return;
+    await c.from('player_state').upsert({player:uid,data:store.get(),updated_at:new Date().toISOString()})}catch(e){}}
+async function pullState(){
+  try{const r=await DB.from('player_state').select('data').eq('player',UID).maybeSingle();if(r.error)return;
+    const local=store.get(),saved=(r.data&&r.data.data)||{},merged=mergeState(local,saved);
+    const had=Object.keys(local.days||{}).length;
+    (storeSet||store.set.bind(store))(merged);PULLED=Object.keys(merged.days||{}).length>had;
+    if(JSON.stringify(merged)!==JSON.stringify(saved))await pushState()}catch(e){}}
+function hookStore(){if(storeSet)return;storeSet=store.set.bind(store);
+  store.set=v=>{storeSet(v);clearTimeout(pushT);pushT=setTimeout(()=>pushState(),1200)};
+  addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&pushT){clearTimeout(pushT);pushT=null;pushState()}})}
+
+// ---------- sign in / out ----------
+const GLOGO='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#ffc107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#ff3d00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4caf50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976d2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>';
+function acctHtml(){
+  if(!DB)return '<div class="acct" id="acct"></div>';
+  const msg=acctMsg?`<p class="acct-msg">${esc(acctMsg)}</p>`:'';
+  if(ACCT.google)return `<div class="acct" id="acct"><p>Signed in${ACCT.email?` as <b>${esc(ACCT.email)}</b>`:''}. Your progress is saved on every device. <button class="linkbtn" data-acct="out">Sign out</button></p>${msg}</div>`;
+  return `<div class="acct" id="acct"><button class="gbtn" data-acct="in">${GLOGO}<span>Sign in with Google</span></button><p>Save your progress and carry on from any phone or computer.</p>${msg}</div>`}
+function statsNote(){return ACCT.google?'Saved to your account, so they follow you to any device.':'These stats are kept in this browser. Sign in with Google to keep them on every device.'}
+function refreshAcct(){const el=document.getElementById('acct');if(el)el.outerHTML=acctHtml()}
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-acct]');if(!b||!DB)return;
+  b.disabled=true;
+  if(b.dataset.acct==='in'){
+    await pushState();
+    const r=await DB.auth.linkIdentity({provider:'google',options:{redirectTo:HOME}});
+    if(r.error){acctMsg=/manual linking/i.test(r.error.message)?'Google sign-in is not switched on yet.':'Sign-in didn\'t work. Try again in a minute.';refreshAcct()}}
+  else if(b.dataset.acct==='out'){
+    if(!confirm('Sign out? Your progress stays saved in your account. This device will start fresh until you sign in again.')){b.disabled=false;return}
+    clearTimeout(pushT);await pushState();await DB.auth.signOut();
+    const st=store.get();for(const k of ['days','grounds','seen','cycles','streak','last','played','best','done','mates'])delete st[k];
+    (storeSet||store.set.bind(store))(st);location.reload()}});
 async function refreshDay(){
   if(!DB||!G)return;
   try{

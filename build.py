@@ -45,8 +45,14 @@ R('<canvas id="confetti" aria-hidden="true"></canvas>','''<canvas id="confetti" 
 R("/* european days */",""".pnote{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,calc(100% - 24px));z-index:12;background:#121a26;color:#fff;border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:14px}
 .pnote p{margin:0;flex:1}.pnote a{color:#ffcf3a}.pnote .btn{width:auto;min-height:40px;padding:0 16px;font-size:16px}
 .legal{text-align:center;font-size:12px;margin-top:10px}.legal a{color:var(--mute)}
+.acct{margin:12px 0 0;text-align:center;font-size:14px;color:var(--mute)}.acct p{margin:6px 0 0}.acct b{color:var(--ink)}
+.gbtn{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--line);background:var(--chip);color:var(--ink);font:700 15px Barlow,sans-serif;cursor:pointer}
+.gbtn:hover{border-color:var(--blue)}.gbtn svg{width:20px;height:20px}.gbtn:disabled{opacity:.6}
+.linkbtn{border:0;background:none;padding:0;color:var(--blue2);text-decoration:underline;cursor:pointer;font:inherit}
+.acct-msg{color:var(--red)!important;font-weight:700}
 /* european days */""")
 R('''<span>${(st.grounds||[]).length} of ${ALLG.filter(g=>!g[8]).length} grounds visited</span></div>`;''','''<span>${(st.grounds||[]).length} of ${ALLG.filter(g=>!g[8]).length} grounds visited</span></div>
+  ${acctHtml()}
   <p class="legal"><a href="privacy.html">Privacy</a> · Fan-made. Not affiliated with any league or club.</p>`;''')
 R("renderHome();\nconst readJoin","renderHome();\ntry{if(!localStorage.getItem('ad-privacy')){$('pnote').classList.remove('hide');$('pok').onclick=()=>{try{localStorage.setItem('ad-privacy','1')}catch(e){}$('pnote').classList.add('hide')}}}catch(e){}\nconst readJoin")
 out='site/'

@@ -120,3 +120,21 @@ grant execute on function public.league_table(text, date, date, date) to anon, a
 -- Visitors who aren't signed in can only read
 revoke insert, update, delete, truncate on public.players, public.plays, public.leagues, public.league_members from anon;
 revoke delete, truncate on public.players, public.plays, public.leagues from authenticated;
+
+-- Each player's own progress (finished games, streak, grounds visited, questions seen), so it follows them
+-- to any device they sign in on. Private: only the player can read or change it.
+create table if not exists public.player_state (
+  player uuid primary key default auth.uid() references auth.users on delete cascade,
+  data jsonb not null check (pg_column_size(data) < 1500000),
+  updated_at timestamptz not null default now()
+);
+alter table public.player_state enable row level security;
+drop policy if exists "state read own" on public.player_state;
+drop policy if exists "state insert own" on public.player_state;
+drop policy if exists "state update own" on public.player_state;
+create policy "state read own" on public.player_state for select to authenticated using (player = (select auth.uid()));
+create policy "state insert own" on public.player_state for insert to authenticated with check (player = (select auth.uid()));
+create policy "state update own" on public.player_state for update to authenticated using (player = (select auth.uid())) with check (player = (select auth.uid()));
+revoke all on public.player_state from anon;
+revoke delete, truncate on public.player_state from authenticated;
+grant select, insert, update on public.player_state to authenticated;

@@ -974,7 +974,7 @@ function stats(){
   <div class="kpis"><div><b>${s.played||0}</b><span>Away days</span></div><div><b>${s.streak||0}</b><span>Streak</span></div><div><b>${s.done||0}</b><span>Full trips</span></div><div><b>${s.best||0}</b><span>Best miles</span></div></div>
   <p class="note">Grounds visited: ${(s.grounds||[]).length} of ${ALLG.filter(g=>!g[8]).length}</p>
   ${Object.keys(LEAGUES).map(lg=>`<p class="cat" style="margin-top:10px">${flagSvg(lg)} ${esc(LEAGUES[lg].name)}</p><div class="coll" style="justify-content:center">${GR(lg).filter(g=>!g[8]).map(g=>`<span class="${(s.grounds||[]).includes(g[0])?'on':''}">${esc(g[1])}</span>`).join('')}</div>`).join('')}
-  <p class="tiny">These stats are kept in this browser.</p><button class="btn" id="cl" style="margin-top:12px">Close</button>`;
+  <p class="tiny">${typeof statsNote==='function'?statsNote():'These stats are kept in this browser.'}</p>${typeof acctHtml==='function'?acctHtml():''}<button class="btn" id="cl" style="margin-top:12px">Close</button>`;
   $('cl').focus();$('cl').onclick=()=>wasEnd?renderEnd():renderHome()}
 addEventListener('resize',()=>{applyCam();placeBar()});
 const MOB=()=>innerWidth<600;
@@ -996,7 +996,7 @@ renderHome();
 const readJoin=()=>{const m=/^#join-([A-Za-z0-9]{6})$/.exec(location.hash||'');if(m){joinPrefill=m[1].toUpperCase();lgSel=null;return true}return false};
 const wantJoin=readJoin();
 addEventListener('hashchange',()=>{if(readJoin()&&!$('home').classList.contains('hide'))renderLeagues()});
-initDB().then(()=>{if(wantJoin&&!$('home').classList.contains('hide'))return renderLeagues();if(G.res.length===7&&!$('home').classList.contains('hide')&&endTab!=='leagues')renderEnd();else if(G.res.length===7&&!$('home').classList.contains('hide'))renderEnd()});
+initDB().then(()=>{if(typeof PULLED!=='undefined'&&PULLED&&G.mode==='daily'&&!G.res.length&&!$('home').classList.contains('hide')&&store.get().days&&store.get().days[G.seedStr])return renderHome();if(wantJoin&&!$('home').classList.contains('hide'))return renderLeagues();if(G.res.length===7&&!$('home').classList.contains('hide')&&endTab!=='leagues')renderEnd();else if(G.res.length===7&&!$('home').classList.contains('hide'))renderEnd()});
 if(wantJoin)renderLeagues();
 }
 </script>
