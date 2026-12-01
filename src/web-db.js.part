@@ -1,0 +1,63 @@
+/* ---------- shared stats + leagues (Supabase) ---------- */
+// Every device signs in anonymously, so results count without anyone making an account.
+// Tables and security rules are in supabase/schema.sql.
+let DB=null,UID=null,DAY=null,dbNote='Player stats are loading.',CAN_WRITE=null;
+const CFG=window.AWAYDAY_CONFIG||{};
+const GAME_URL=CFG.siteUrl||(location.origin+location.pathname);
+let ME={name:'',leagues:[]},LNAMES={},STAND={};
+function aggregateFrom(j){if(!j)return null;const q={};for(const [k,v] of Object.entries(j.q||{}))q[k]={n:+v.n||0,c:v.c||{}};return{n:+j.n||0,miles:(j.miles||[]).map(Number),q}}
+async function initDB(){
+  try{
+    if(!window.supabase||!CFG.supabaseUrl||!CFG.supabaseAnonKey){dbNote='Player stats are switched off on this copy of the game.';return}
+    const c=supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true}});
+    let {data:{session}}=await c.auth.getSession();
+    if(!session){const r=await c.auth.signInAnonymously();if(r.error)throw r.error;session=r.data.session}
+    DB=c;UID=session.user.id;CAN_WRITE=true;await syncLocal();await refreshDay()
+  }catch(e){DB=null;dbNote='Player stats are not available right now.'}}
+async function refreshDay(){
+  if(!DB||!G)return;
+  try{
+    const day=G.mode==='daily'?G.seedStr:todayStr();
+    const [sum,me,mem]=await Promise.all([
+      DB.rpc('day_summary',{p_day:day}),
+      DB.from('players').select('name').eq('id',UID).maybeSingle(),
+      DB.from('league_members').select('league,leagues(name)').eq('player',UID)]);
+    if(sum.error)throw sum.error;
+    DAY=aggregateFrom(sum.data);
+    ME={name:(me.data&&me.data.name)||'',leagues:(mem.data||[]).map(r=>r.league)};
+    for(const r of mem.data||[])if(r.leagues&&r.leagues.name)LNAMES[r.league]=r.leagues.name;
+    await refreshTables();dbNote=''
+  }catch(e){dbNote='Player stats are not available right now.'}}
+async function refreshTables(){
+  const today=todayStr(),ws=wkStart(today),jobs=[];
+  for(const c of ME.leagues)for(const [k,from] of [['today',today],['week',ws],['all','2000-01-01']])
+    jobs.push(DB.rpc('league_table',{p_code:c,p_from:from,p_to:today,p_today:today}).then(r=>{
+      STAND[c+'|'+k]=(r.data||[]).map(x=>({id:x.id,name:String(x.name||'Someone').slice(0,20),m:+x.m||0,n:+x.n||0,tiers:Array.isArray(x.tiers)?x.tiers:null,played:!!x.played}))}));
+  await Promise.all(jobs)}
+// Sends any of the last week's daily results that this browser has but the database doesn't (e.g. played offline).
+async function syncLocal(){
+  try{const st=store.get(),days=st.days||{},rows=[];
+    for(const [d,v] of Object.entries(days)){const g=v&&v.game;if(!g||g.mode!=='daily'||!Array.isArray(g.qs)||!Array.isArray(g.res))continue;
+      if((Date.parse(todayStr())-Date.parse(d))/864e5>7)continue;
+      rows.push({player:UID,day:d,lg:g.lg||'eng',qs:g.qs,answers:g.res.map(x=>x.ans),tiers:g.res.map(x=>x.t),miles:g.miles})}
+    if(rows.length)await DB.from('plays').upsert(rows,{onConflict:'player,day',ignoreDuplicates:true})}catch(e){}}
+async function savePlay(){
+  if(!DB||!UID||G.mode!=='daily')return;
+  try{const r=await DB.from('plays').upsert({player:UID,day:G.seedStr,lg:G.lg||'eng',qs:G.qs,answers:G.res.map(x=>x.ans),tiers:G.res.map(x=>x.t),miles:G.miles});
+    if(r.error)throw r.error;await refreshDay()}catch(e){dbNote='Your result could not be added to the shared stats. Check your connection.'}}
+// Applies a change to your name, the leagues you made, or the leagues you are in.
+async function meSave(patch){
+  if(patch.name!==undefined&&patch.name!==ME.name){const r=await DB.from('players').upsert({id:UID,name:patch.name});if(r.error)throw r.error}
+  if(patch.made)for(const [c,n] of Object.entries(patch.made)){if(LNAMES[c])continue;const r=await DB.from('leagues').insert({code:c,name:n});if(r.error)throw r.error;LNAMES[c]=n}
+  if(patch.leagues){const now=new Set(ME.leagues),want=new Set(patch.leagues);
+    for(const c of want)if(!now.has(c)){const r=await DB.from('league_members').insert({league:c});if(r.error)throw r.error}
+    for(const c of now)if(!want.has(c)){const r=await DB.from('league_members').delete().eq('league',c).eq('player',UID);if(r.error)throw r.error}}
+  await refreshDay()}
+async function leagueExists(c){const r=await DB.from('leagues').select('code,name').eq('code',c).maybeSingle();if(r.data){LNAMES[c]=r.data.name;return true}return false}
+const meDoc=()=>({name:ME.name,leagues:ME.leagues,made:{}});
+const myLeagues=()=>ME.leagues.filter(c=>/^[A-Z0-9]{6}$/.test(c));
+const leagueName=c=>String(LNAMES[c]||('League '+c)).slice(0,24);
+const wkStart=ds=>{const d=new Date(ds+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.toISOString().slice(0,10)};
+const standings=(code,period)=>STAND[code+'|'+period]||[];
+const cleanName=(v,max)=>String(v||'').replace(/[\u0000-\u001f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,max);
+function newCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=new Uint32Array(6);crypto.getRandomValues(b);return [...b].map(x=>A[x%A.length]).join('')}
