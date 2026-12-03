@@ -2,5 +2,5 @@
 window.AWAYDAY_CONFIG = {
   supabaseUrl: 'https://guzaxjhhbhovvdklfgjm.supabase.co',
   supabaseAnonKey: 'sb_publishable_qkY_hg0wB0IVtF0lrllECg_R5BU5vR8',
-  siteUrl: 'https://awaydaygame.netlify.app/'
+  siteUrl: 'https://awaydaysgame.github.io/away-day/'
 };
