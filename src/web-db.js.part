@@ -120,6 +120,8 @@ async function meSave(patch){
     for(const c of want)if(!now.has(c)){const r=await DB.from('league_members').insert({league:c});if(r.error)throw r.error}
     for(const c of now)if(!want.has(c)){const r=await DB.from('league_members').delete().eq('league',c).eq('player',UID);if(r.error)throw r.error}}
   await refreshDay()}
+async function leagueInfo(c){const [l,m]=await Promise.all([DB.from('leagues').select('name').eq('code',c).maybeSingle(),DB.from('league_members').select('player',{count:'exact',head:true}).eq('league',c)]);
+  if(!l.data)return null;LNAMES[c]=l.data.name;return{name:l.data.name,n:m.count||0}}
 async function leagueExists(c){const r=await DB.from('leagues').select('code,name').eq('code',c).maybeSingle();if(r.data){LNAMES[c]=r.data.name;return true}return false}
 const meDoc=()=>({name:ME.name,leagues:ME.leagues,made:{}});
 const myLeagues=()=>ME.leagues.filter(c=>/^[A-Z0-9]{6}$/.test(c));

@@ -288,6 +288,9 @@ h1,h2,h3,.q,.big,.plus,.code,.lg b,.kpis b{font-family:'Barlow Condensed','Arial
 #confetti{position:fixed;inset:0;z-index:9;pointer-events:none}
 /* christmas: on from 1 December to 6 January (or ?xmas=1 / ?xmas=0) */
 #snow{display:none}
+.challenge{margin:10px auto 4px;max-width:520px;padding:10px 14px;border-radius:12px;border:2px solid var(--gold,#e0a800);background:rgba(255,207,58,.14);font-weight:700;font-size:15px;line-height:1.35}
+.challenge b{font-size:17px}
+.invite{text-align:center;padding:6px 0 4px}.invite h3{font-size:32px;margin:2px 0 4px}.invite .field{justify-content:center}
 :root.xmas{--land:light-dark(#e6eadd,#1f2b25);--eng:light-dark(#d3dfc4,#253a2e);--eng2:light-dark(#c9d8b6,#2c4536);--eng3:light-dark(#e0e8d3,#22362a);--hedge:light-dark(#a9c094,#37543f)}
 .xmas #snow{display:block;position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden;filter:drop-shadow(0 0 1.5px rgba(30,50,70,.45))}
 .xmas #snow::before,.xmas #snow::after{content:"";position:absolute;inset:-460px 0 0 0}
@@ -825,6 +828,16 @@ const DUR=25000;
 const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const XMAS=(()=>{try{const q=new URLSearchParams(location.search).get('xmas');if(q==='1')return true;if(q==='0')return false}catch(e){}const d=new Date(),m=d.getMonth();return m===11||(m===0&&d.getDate()<=6)})();
 if(XMAS)document.documentElement.classList.add('xmas');
+const CH=(()=>{try{const q=new URLSearchParams(location.search),m=/^(\d{1,5})-(\d{1,3})$/.exec(q.get('c')||'');
+  if(m){const o={d:+m[1],m:Math.min(700,+m[2]),n:(q.get('n')||'').replace(/[^\p{L}\p{N} .'-]/gu,'').trim().slice(0,20)};
+    try{sessionStorage.setItem('ad-ch',JSON.stringify(o))}catch(e){}history.replaceState(null,'',location.pathname+location.hash);return o}
+  return JSON.parse(sessionStorage.getItem('ad-ch')||'null')}catch(e){return null}})();
+const chWho=()=>CH&&CH.n?CH.n:'Your mate';
+const myShareName=()=>{try{return typeof meDoc==='function'?String(meDoc().name||'').replace(/[^\p{L}\p{N} .'-]/gu,'').trim().slice(0,20):''}catch(e){return ''}};
+const canShare=()=>!!navigator.share&&matchMedia('(pointer:coarse)').matches;
+async function shareOut(text,btn,fallbackEl,done){
+  if(canShare()){try{await navigator.share({text});return}catch(e){if(e&&e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(text);btn.textContent=done||'Copied'}catch(e){const t=$(fallbackEl);if(t){t.style.display='block';t.select()}btn.textContent='Select and copy below'}}
 
 function routePts(){return G.route.stops.map(id=>{const g=G_(id);return[g.x,g.y]})}
 function posAt(m){const R=G.route,p=routePts();m=Math.min(m,R.total);for(let i=1;i<p.length;i++){if(m<=R.cum[i]){const f=(m-R.cum[i-1])/((R.cum[i]-R.cum[i-1])||1);return[p[i-1][0]+(p[i][0]-p[i-1][0])*f,p[i-1][1]+(p[i][1]-p[i-1][1])*f]}}return p[p.length-1]}
@@ -1041,6 +1054,8 @@ async function meSave(patch){
     for(const c of want)if(!now.has(c)){const r=await DB.from('league_members').insert({league:c});if(r.error)throw r.error}
     for(const c of now)if(!want.has(c)){const r=await DB.from('league_members').delete().eq('league',c).eq('player',UID);if(r.error)throw r.error}}
   await refreshDay()}
+async function leagueInfo(c){const [l,m]=await Promise.all([DB.from('leagues').select('name').eq('code',c).maybeSingle(),DB.from('league_members').select('player',{count:'exact',head:true}).eq('league',c)]);
+  if(!l.data)return null;LNAMES[c]=l.data.name;return{name:l.data.name,n:m.count||0}}
 async function leagueExists(c){const r=await DB.from('leagues').select('code,name').eq('code',c).maybeSingle();if(r.data){LNAMES[c]=r.data.name;return true}return false}
 const meDoc=()=>({name:ME.name,leagues:ME.leagues,made:{}});
 const myLeagues=()=>ME.leagues.filter(c=>/^[A-Z0-9]{6}$/.test(c));
@@ -1077,7 +1092,8 @@ function renderHome(){
   <p class="note">7 new questions every day · 25 seconds each · rarer answers go further</p>
   ${G.lg!=='eng'?`<p class="euro">${flagSvg(G.lg)} European away day: ${esc(LEAGUES[G.lg].name)} · ${esc(LEAGUES[G.lg].league)}</p>`:''}
   <p class="today">Today: ${esc(A[1])} to ${esc(B[1])}. ${R.stops.length} grounds, ${R.total} miles.</p>
-  <button class="btn" id="go">Kick off today's away day</button>
+  ${CH&&G.mode==='daily'?(CH.d===dayNo(todayStr())?`<p class="challenge">${esc(chWho())} went <b>${CH.m} miles</b> on today's away day. Can you beat it?</p>`:`<p class="challenge">${esc(chWho())} sent you Away Day #${CH.d}: <b>${CH.m} miles</b>. Today's is a new trip, so set a score for them to beat.</p>`):''}
+  <button class="btn" id="go">${CH&&G.mode==='daily'&&CH.d===dayNo(todayStr())?'Take the challenge':"Kick off today's away day"}</button>
   <div class="row"><button class="btn ghost" id="free">Free play</button><button class="btn ghost" id="lgs">Leagues</button><button class="btn ghost" id="st">Your stats</button></div>
   <div class="pick" role="group" aria-label="Free play abroad"><span>Free play abroad</span>${ABR.map(lg=>`<button data-lg="${lg}" title="${esc(LEAGUES[lg].league)}">${flagSvg(lg)}${esc(LEAGUES[lg].name)}</button>`).join('')}</div>
   ${(()=>{const n=nextAbroad();return G.lg==='eng'&&n?`<p class="tiny" style="margin-top:6px">Next European away day: ${esc(LEAGUES[n.lg].name)}, ${n.d-dayNo(todayStr())===1?'tomorrow':'in '+(n.d-dayNo(todayStr()))+' days'}.</p>`:''})()}
@@ -1205,7 +1221,7 @@ function shareText(){
   return `${XMAS?'🎄 ':''}Away Day ${G.mode==='daily'?'#'+dayNo(G.seedStr):'(free play)'}${G.lg&&G.lg!=='eng'?' · '+LEAGUES[G.lg].name:''}
 ${G.res.map(r=>SHARE[r.t]).join('')}
 ${G.miles} miles · ${ri} of ${R.stops.length} grounds${G.miles>=R.total?' · full trip ✅':''}
-${GAME_URL}`}
+${G.mode==='daily'?'Beat me: ':''}${GAME_URL}${G.mode==='daily'?`${GAME_URL.includes('?')?'&':'?'}c=${dayNo(G.seedStr)}-${G.miles}${myShareName()?'&n='+encodeURIComponent(myShareName()):''}`:''}`}
 
 function confetti(n){
   if(reduce())return;const cv=$('confetti'),ctx=cv.getContext('2d'),W=cv.width=innerWidth,H=cv.height=innerHeight;
@@ -1224,7 +1240,8 @@ function renderEnd(tab){
   const head=`<div class="ftbar"><span class="ft">FT</span><span>${G.lg&&G.lg!=='eng'?flagSvg(G.lg)+' ':''}${G.mode==='daily'?'Away day #'+dayNo(G.seedStr):'Free play'}</span><span class="fts">${esc(G_(R.stops[0])[1])} to ${esc(G_(R.stops[R.stops.length-1])[1])}</span></div>
   <div style="display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap"><div class="big">${G.miles}<span style="font-size:22px"> miles</span></div><div class="pipsrow">${G.res.map(r=>sign(r.t)).join('')}</div></div>
   <h2 style="font-size:28px">${G.miles>=R.total?'The full away day. Every ground ticked off.':ri>1?`You made it as far as ${esc(last[1])}.`:'Stuck at the first ground.'}</h2>
-  <div class="row" style="margin-top:12px"><button class="btn" id="cp">Copy result</button><button class="btn ghost" id="lgs">Leagues</button><button class="btn ghost" id="free">Free play</button></div>
+  ${CH&&G.mode==='daily'&&CH.d===dayNo(G.seedStr)?`<p class="challenge">${G.miles>CH.m?`You beat ${esc(chWho())}: <b>${G.miles}</b> to ${CH.m} miles.`:G.miles===CH.m?`Dead level with ${esc(chWho())} on <b>${CH.m} miles</b>.`:`${esc(chWho())} wins this one: <b>${CH.m}</b> to your ${G.miles} miles.`} Send it back to them.</p>`:''}
+  <div class="row" style="margin-top:12px"><button class="btn" id="cp">${canShare()?'Share result':'Copy result'}</button><button class="btn ghost" id="lgs">Leagues</button><button class="btn ghost" id="free">Free play</button></div>
   ${typeof acctEndHtml==='function'?acctEndHtml():''}
   <textarea class="share" id="sh" readonly>${esc(shareText())}</textarea>
   <div class="tabs" role="tablist"><button class="tab" role="tab" data-t="answers" aria-selected="${endTab==='answers'}">All the answers</button><button class="tab" role="tab" data-t="players" aria-selected="${endTab==='players'}">Today's players</button><button class="tab" role="tab" data-t="leagues" aria-selected="${endTab==='leagues'}">Your leagues</button><button class="tab" role="tab" data-t="trip" aria-selected="${endTab==='trip'}">Your trip</button></div>`;
@@ -1260,7 +1277,7 @@ function renderEnd(tab){
     <p class="tiny">${esc(last[1])}: home of ${esc(last[2])}, opened ${last[5]}, holds about ${last[6]}.</p>`}
   $('home').innerHTML=head+body+(G.mode==='daily'?'<p class="tiny" id="countdown"></p>':`<p class="tiny">${freshLeft()} questions left before free play starts repeating.</p>`);
   tickCountdown();
-  $('cp').onclick=async()=>{try{await navigator.clipboard.writeText(shareText());$('cp').textContent='Copied'}catch(e){const s=$('sh');s.style.display='block';s.select();$('cp').textContent='Select and copy below'}};
+  $('cp').onclick=()=>shareOut(shareText(),$('cp'),'sh');
   $('free').onclick=startFree;$('lgs').onclick=renderLeagues;if($('lgs2'))$('lgs2').onclick=renderLeagues;
   for(const b of document.querySelectorAll('.tab'))b.onclick=()=>{renderEnd(b.dataset.t);const t=document.querySelector(`.tab[data-t="${b.dataset.t}"]`);t&&t.focus()}}
 /* ---------- leagues screen ---------- */
@@ -1271,7 +1288,7 @@ function leagueTable(code){
   const rows=standings(code,lgPeriod);
   if(!rows.length)return '<p class="note">No one in this league yet.</p>';
   return `<table class="table"><thead><tr><th></th><th>Player</th><th>${lgPeriod==='today'?"Today's grid":'Days played'}</th><th class="n">Miles</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="in ${r.id===UID?'me':''}" style="animation-delay:${(i*.05).toFixed(2)}s"><td class="rk">${i+1}</td><td>${esc(r.name)}${r.id===UID?' (you)':''}</td><td class="em">${lgPeriod==='today'?(r.played?emo(r.tiers):'<span class="note">Not played yet</span>'):r.n}</td><td class="n">${r.m}</td></tr>`).join('')}</tbody></table>`}
-function inviteText(code){return `Join my Away Day league "${leagueName(code)}". Code: ${code}\n${GAME_URL}#join-${code}`}
+function inviteText(code){return `Join my Away Day league "${leagueName(code)}" 👇\n${GAME_URL}#join-${code}\n(or join with the code ${code})`}
 function matesBlock(){
   const st=store.get(),day=todayStr(),mates=(st.mates&&st.mates[day])||[],mineM=st.days&&st.days[day]?st.days[day].game.miles:null,mineT=st.days&&st.days[day]?st.days[day].game.res.map(r=>r.t):null;
   const rows=[...mates.map(m=>({name:m.name,m:m.m,e:m.e})),...(mineM!==null?[{name:'You',m:mineM,e:emo(mineT),me:1}]:[])].sort((a,b)=>b.m-a.m);
@@ -1304,9 +1321,29 @@ function renderLeagues(){
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h3 style="font-size:30px;margin:0">${esc(leagueName(lgSel))}</h3><span class="code">${esc(lgSel)}</span></div>${flash}
     <div class="seg" role="group" aria-label="Period">${[['today','Today'],['week','This week'],['all','All time']].map(([k,l])=>`<button data-p="${k}" aria-pressed="${lgPeriod===k}">${l}</button>`).join('')}</div>
     ${leagueTable(lgSel)}
-    <div class="row"><button class="btn" id="lgInvite">Copy invite</button>${mine?'<button class="btn ghost" id="lgLeave">Leave league</button>':''}</div>
+    <div class="row"><button class="btn" id="lgInvite">${canShare()?'Invite mates':'Copy invite link'}</button>${mine?'<button class="btn ghost" id="lgLeave">Leave league</button>':''}</div>
     <textarea class="share" id="lgInv" readonly>${esc(inviteText(lgSel))}</textarea>
     <p class="tiny">Weeks run Monday to Sunday. Only daily away days count, not free play.</p>`}
+  else if(joinPrefill&&!myLeagues().includes(joinPrefill)){
+    const nm=cleanName(meDoc().name,20);
+    h=`<div class="invite"><p class="sub" style="margin:0">You've been invited to an Away Day league</p><h3 id="invName">${esc(LNAMES&&LNAMES[joinPrefill]?leagueName(joinPrefill):'Loading the league')}</h3><p class="note" id="invN">Code ${esc(joinPrefill)}</p>${flash}
+    <p class="note">Seven football questions a day. The rarer your answer, the further your coach goes, and your league shows who went furthest.</p>
+    <div class="field"><input id="lgName" maxlength="20" value="${esc(nm)}" placeholder="Your name in the league" aria-label="Your name in the league"><button class="btn" id="invJoin">Join and play</button></div>
+    <button class="linkbtn" id="invSkip">Not now</button></div>`;
+    $('home').innerHTML=h;const nmEl=$('lgName');if(nmEl&&!nm)nmEl.focus();
+    const code=joinPrefill;
+    if(typeof leagueInfo==='function')leagueInfo(code).then(i=>{if(joinPrefill!==code||!$('invName'))return;
+      if(!i){$('invName').textContent='League not found';$('invN').textContent=`No league has the code ${code}. Check the link with whoever sent it.`;$('invJoin').disabled=true;return}
+      $('invName').textContent=i.name;$('invN').textContent=`${i.n} player${i.n===1?'':'s'} so far · code ${code}`}).catch(()=>{});
+    $('invSkip').onclick=()=>{joinPrefill='';history.replaceState(null,'',location.pathname+location.search);renderHome()};
+    $('invJoin').onclick=async()=>{const n=cleanName($('lgName').value,20);if(!n){lgMsg={t:'Pick a name so your mates know who you are.',bad:1};return renderLeagues()}
+      $('invJoin').disabled=true;
+      try{if(typeof leagueExists==='function'&&!(await leagueExists(code))){lgMsg={t:`No league with the code ${code}.`,bad:1};return renderLeagues()}
+        await meSave({name:n,leagues:[...myLeagues(),code].slice(-20)});joinPrefill='';history.replaceState(null,'',location.pathname+location.search);
+        const st=store.get(),played=st.days&&st.days[todayStr()];
+        if(!played&&!G.res.length&&G.mode==='daily'){whistle(`You're in ${leagueName(code)}`,'Kick off!');start()}else{lgSel=code;lgMsg={t:`You're in ${leagueName(code)}.`};renderLeagues()}}
+      catch(e){lgMsg={t:NOWRITE,bad:1};renderLeagues()}};
+    return}
   else{
     const me=meDoc(),ls=myLeagues(),nm=cleanName(me.name,20);
     h+=`${flash}<div class="field"><input id="lgName" maxlength="20" value="${esc(nm)}" placeholder="Your name in leagues" aria-label="Your name in leagues"><button class="btn ghost" id="lgSaveName">Save name</button></div>`;
@@ -1321,7 +1358,7 @@ function renderLeagues(){
   on('lgBack',()=>{lgSel=null;renderLeagues()});
   for(const b of document.querySelectorAll('.lg'))b.onclick=()=>{lgSel=b.dataset.c;renderLeagues()};
   for(const b of document.querySelectorAll('.seg button'))b.onclick=()=>{lgPeriod=b.dataset.p;renderLeagues()};
-  on('lgInvite',async()=>{try{await navigator.clipboard.writeText(inviteText(lgSel));$('lgInvite').textContent='Copied'}catch(e){const t=$('lgInv');t.style.display='block';t.select();$('lgInvite').textContent='Select and copy below'}});
+  on('lgInvite',()=>shareOut(inviteText(lgSel),$('lgInvite'),'lgInv','Link copied. Paste it in your group chat.'));
   const act=async(f,ok)=>{try{await f();lgMsg={t:ok}}catch(e){lgMsg={t:NOWRITE,bad:1}}renderLeagues()};
   const needName=()=>{const n=cleanName(($('lgName')||{}).value||meDoc().name,20);if(!n){lgMsg={t:'Pick a name first so your mates know who you are.',bad:1};renderLeagues();return null}return n};
   on('lgSaveName',()=>{const n=needName();if(n)act(()=>meSave({name:n}),'Name saved.')});
