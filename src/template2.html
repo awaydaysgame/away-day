@@ -575,7 +575,7 @@ addEventListener('appinstalled',()=>{instPrompt=null;refreshInstall()});
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-inst]');if(!b)return;
   if(instPrompt){const p=instPrompt;instPrompt=null;try{await p.prompt();await p.userChoice}catch(err){}refreshInstall()}
   else{instHow=!instHow;refreshInstall()}});
-if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 const canShare=()=>!!navigator.share&&matchMedia('(pointer:coarse)').matches;
 async function shareOut(text,btn,fallbackEl,done){
   if(canShare()){try{await navigator.share({text});return}catch(e){if(e&&e.name==='AbortError')return}}

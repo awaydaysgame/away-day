@@ -2,7 +2,7 @@
 
 Football's daily away day quiz. Seven questions a day; rarer answers take your coach further between the grounds.
 
-Live: https://awaydaysgame.github.io/away-day/
+Live: https://awaydaygame.netlify.app
 
 ## How it fits together
 

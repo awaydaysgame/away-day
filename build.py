@@ -15,19 +15,19 @@ R(head_old,'''<meta name="description" content="Away Day is a free daily footbal
 <meta property="og:title" content="Away Day · football's daily away day quiz">
 <meta property="og:description" content="7 questions a day. Go rare to go further.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://awaydaysgame.github.io/away-day/og.png">
-<meta property="og:url" content="https://awaydaysgame.github.io/away-day/">
+<meta property="og:image" content="https://awaydaygame.netlify.app/og.png">
+<meta property="og:url" content="https://awaydaygame.netlify.app/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#121a26">
 <meta name="google-site-verification" content="bsW-ZcnBl-lEjTI2ICXu4jX97SkTj6q_o7QBoUwsFLU">
-<link rel="canonical" href="https://awaydaysgame.github.io/away-day/">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="canonical" href="https://awaydaygame.netlify.app/">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Away Day">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Away Day","alternateName":"Away Day football quiz","url":"https://awaydaysgame.github.io/away-day/","description":"A free daily football quiz. 7 questions a day about the Premier League and European football; the rarer your answer, the further your coach travels between grounds.","applicationCategory":"GameApplication","operatingSystem":"Any","inLanguage":"en","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Away Day","alternateName":"Away Day football quiz","url":"https://awaydaygame.netlify.app/","description":"A free daily football quiz. 7 questions a day about the Premier League and European football; the rarer your answer, the further your coach travels between grounds.","applicationCategory":"GameApplication","operatingSystem":"Any","inLanguage":"en","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/barlow-condensed-latin-800-italic.woff2" as="font" type="font/woff2" crossorigin>
 <script src="config.js"></script>
