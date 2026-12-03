@@ -50,23 +50,27 @@ function check(){
   console.log(`${Q.length} questions (${ENG.length} English, ${Q.length-NEW_FROM} weekly additions); deck planned to ${dateOf(planned)}`);
   if(errs.length){console.error(errs.map(e=>'✗ '+e).join('\n'));process.exit(1)}console.log('✓ all checks passed')}
 
+// Plans every day from `from` onwards: days before it never change. Each day takes the 7 questions that have
+// gone longest without being asked (new questions count as never asked), with different categories where possible,
+// so every question waits roughly a full cycle (and at least 14 days) before it comes back.
 function schedule(from){
   const fd=dayNo(from);if(!(fd>=1))throw new Error('bad --from date');
-  const deck=DECKJ.eng,keep=deck.slice(0,(fd-1)*7),rest=deck.slice((fd-1)*7);
-  const fresh=ENG.filter(id=>!deck.includes(id));
-  // lead with the new questions (mixed by category), then everything already planned, in its planned order
-  const r=rng(hsh('sched-'+from));
-    let future=[...dealByCat(fresh,r),...rest.filter((x,i)=>rest.indexOf(x)===i)];
-  let out=[...keep,...future];
-  // plan at least 90 days ahead: append whole new cycles, keeping recently used questions to the back
-  let c=0;while(out.length<(fd+90)*7){const seen=new Set(out.slice(-14*7));const cyc=dealByCat(ENG,rng(hsh('cycle-'+from+'-'+(c++))));out.push(...cyc.filter(x=>!seen.has(x)),...cyc.filter(x=>seen.has(x)))}
-  // fix any day that would show the same question twice
-  for(let i=keep.length;i+7<=out.length;i+=7){for(let j=i;j<i+7;j++){if(out.slice(i,j).includes(out[j])){const k=out.findIndex((x,m)=>m>=i+7&&!out.slice(i,i+7).includes(x));if(k>0)[out[j],out[k]]=[out[k],out[j]]}}}
+  const keep=DECKJ.eng.slice(0,(fd-1)*7),last=new Map(ENG.map(id=>[id,-1e9]));
+  keep.forEach((id,i)=>{if(last.has(id))last.set(id,Math.floor(i/7))});
+  const fresh=ENG.filter(id=>!keep.includes(id)).length,out=[...keep],r=rng(hsh('lru-'+from)),tie=new Map(ENG.map(id=>[id,r()]));
+  for(let d=fd-1;out.length<(Math.max(fd,dayNo(new Date().toISOString().slice(0,10)))+120)*7;d++){
+    const key=id=>{const l=last.get(id);return l<0?l:Math.floor(l/2)}; // questions last asked on neighbouring days are mixed together
+    const order=[...ENG].sort((a,b)=>key(a)-key(b)||tie.get(a)-tie.get(b)),pick=[],cats=new Set();
+    // strict "longest since asked" order; categories only decide among questions last asked on the same day
+    for(let k=0;k<order.length&&pick.length<7;){const lv=key(order.at(k));let g=k;while(g<order.length&&key(order.at(g))===lv)g++;
+      const grp=order.slice(k,g),need=7-pick.length;
+      if(grp.length<=need)grp.forEach(id=>{pick.push(id);cats.add(Q[id].cat)});
+      else{for(const id of grp)if(pick.length<7&&!cats.has(Q[id].cat)){pick.push(id);cats.add(Q[id].cat)}for(const id of grp)if(pick.length<7&&!pick.includes(id))pick.push(id)}
+      k=g}
+    pick.forEach(id=>{last.set(id,d);tie.set(id,r())});out.push(...pick)}
   DECKJ.eng=out;fs.writeFileSync(deckFile,JSON.stringify(DECKJ));
-  console.log(`kept ${keep.length/7} days before ${from} unchanged; scheduled ${fresh.length} new question(s) from ${from}; planned to ${dateOf(Math.floor(out.length/7))}`)}
+  console.log(`kept ${keep.length/7} days before ${from} unchanged; ${fresh} question(s) not yet asked; planned to ${dateOf(Math.floor(out.length/7))}`)}
 
-// European days: each country's visits are planned as fixed sets of 7 in deck.json (lg.<country>[visit]).
-// Visits already played are counted in lgLocked and never change. Retired questions are left out of new visits.
 function planEurope(){
   const L=DECKJ.lg=DECKJ.lg||{},locked=DECKJ.lgLocked=DECKJ.lgLocked||{},ret=new Set(DECKJ.retired||[]);
   for(const lg of ['esp','ita','ger','fra']){
