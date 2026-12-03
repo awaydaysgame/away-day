@@ -40,6 +40,7 @@ function check(){
   const missing=ENG.filter(id=>!deck.includes(id));if(missing.length)errs.push(`deck: ${missing.length} English questions are not scheduled yet (${missing.join(', ')}); run schedule`);
   for(const [lg,vs] of Object.entries(DECKJ.lg||{}))vs.forEach((v,i)=>{if(v.length!==7||new Set(v).size!==7)errs.push(`europe: ${lg} visit ${i+1} needs 7 different questions`);for(const id of v)if(!Q[id]||Q[id].lg!==lg)errs.push(`europe: ${lg} visit ${i+1} has #${id}, not a ${lg} question`);if(i>=(DECKJ.lgLocked||{})[lg]&&v.some(id=>(DECKJ.retired||[]).includes(id)))errs.push(`europe: ${lg} visit ${i+1} uses a retired question`)});
   for(const lg of ['esp','ita','ger','fra'])if(!(DECKJ.lg||{})[lg])errs.push(`europe: no visits planned for ${lg}; run plan-europe`);
+  {const last=new Map();for(let i=0;i<deck.length;i++){const d=Math.floor(i/7);if(last.has(deck[i])&&d-last.get(deck[i])<14&&d>=dayNo(new Date().toISOString().slice(0,10))-1)errs.push(`deck: #${deck[i]} comes back after only ${d-last.get(deck[i])} days (${dateOf(d+1)})`);last.set(deck[i],d)}}
   for(let i=0;i+7<=deck.length;i+=7){const w=deck.slice(i,i+7);if(new Set(w).size<7)errs.push(`deck: repeat within ${dateOf(i/7+1)}`)}
   const planned=Math.floor(deck.length/7),today=dayNo(new Date().toISOString().slice(0,10));
   if(planned<today+30)errs.push(`deck: only planned up to ${dateOf(planned)}; run schedule`);
