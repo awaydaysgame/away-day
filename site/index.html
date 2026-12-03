@@ -135,6 +135,10 @@ h1,h2,h3{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:80
 .home{top:50%;transform:translate(-50%,-50%);width:min(540px,calc(100% - 28px));background:var(--glass);border-radius:20px;padding:26px 26px 20px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.25);max-height:calc(100dvh - 40px);overflow:auto}
 .home.wide{width:min(720px,calc(100% - 28px));text-align:left}
 .logo{font-stretch:condensed;font:900 clamp(46px,8vw,66px)/.9 'Barlow Condensed','Arial Narrow',sans-serif;margin:0}
+.fgate{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(10,16,26,.55)}
+.fgcard{background:var(--chip);color:var(--ink);border-radius:18px;padding:22px 20px;max-width:400px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.35);text-align:center}
+.fgcard h2{margin:0 0 8px;font-size:22px}.fgcard p{margin:0 0 12px}.fgcard .acct{margin:6px 0 10px}
+.freenote{margin:6px 0 0}
 .sub{font-weight:800;color:var(--red);font-size:14px;margin:6px 0 12px}
 .today{font-weight:800;margin:4px 0 16px}
 .btn{display:flex;width:100%;align-items:center;justify-content:center;min-height:54px;border-radius:13px;border:0;background:var(--blue2);color:#fff;font-weight:900;font-size:18px;cursor:pointer}
@@ -1209,7 +1213,7 @@ function acctHtml(){
   return `<div class="acct" id="acct"><button class="gbtn" data-acct="in">${GLOGO}<span>Sign in with Google</span></button><p>Save your progress and carry on from any phone or computer.</p>${msg}</div>`}
 function acctEndHtml(){return DB&&!ACCT.google?acctHtml():''}
 function statsNote(){return ACCT.google?'Saved to your account, so they follow you to any device.':'These stats are kept in this browser. Sign in with Google to keep them on every device.'}
-function refreshAcct(){const el=document.getElementById('acct');if(el)el.outerHTML=acctHtml()}
+function refreshAcct(){const el=document.getElementById('acct');if(el)el.outerHTML=acctHtml();const fn=document.querySelector('.freenote');if(fn&&typeof freeNote==='function')fn.textContent=freeNote()}
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-acct]');if(!b||!DB)return;
   b.disabled=true;
   if(b.dataset.acct==='in'){
@@ -1302,13 +1306,14 @@ function renderHome(){
   <button class="btn" id="go">${CH&&G.mode==='daily'&&CH.d===dayNo(todayStr())?'Take the challenge':"Kick off today's away day"}</button>
   <div class="row"><button class="btn ghost" id="free">Free play</button><button class="btn ghost" id="lgs">Leagues</button><button class="btn ghost" id="st">Your stats</button></div>
   <div class="pick" role="group" aria-label="Free play abroad"><span>Free play abroad</span>${ABR.map(lg=>`<button data-lg="${lg}" title="${esc(LEAGUES[lg].league)}">${flagSvg(lg)}${esc(LEAGUES[lg].name)}</button>`).join('')}</div>
+  <p class="tiny freenote">${esc(freeNote())}</p>
   ${(()=>{const n=nextAbroad();return G.lg==='eng'&&n?`<p class="tiny" style="margin-top:6px">Next European away day: ${esc(LEAGUES[n.lg].name)}, ${n.d-dayNo(todayStr())===1?'tomorrow':'in '+(n.d-dayNo(todayStr()))+' days'}.</p>`:''})()}
   <details class="how"><summary>How to play</summary>
   <p>Every question has lots of right answers. The game is to give one few other people would think of. You have 25 seconds, and answers that aren't on the list cost nothing, so keep trying.</p>
   <p>The rarer your answer, the further the coach goes: 10 miles for the answer everyone gives, up to 100 for one hardly anyone does. Seven questions can take you 700 miles.</p>
   <div class="strip">${TIERS.slice(1).map((t,i)=>`<div class="on" title="${esc(t.n)}" style="background:none;color:${t.tx};animation:none">${sign(i+1)}${t.m}<br><span style="font-size:11px;font-weight:700">${esc(t.n)}</span></div>`).join('')}</div>
   <p>About once a week you fly out of London for a European away day: a European away day in Spain, Italy, Germany or France, with that country's grounds and questions on its league. You can play any of them in free play too.</p>
-  <p>Everyone gets the same 7 questions and route each day, and no question comes back until the whole bank has been used. Free play gives you a new route and 7 questions you haven't had yet, every time.</p>
+  <p>Everyone gets the same 7 questions and route each day, and no question comes back until the whole bank has been used. Free play gives you a new route and 7 questions you haven't had yet. Guests get one free-play round a day; sign in with Google for unlimited free play.</p>
   <p>Spelling doesn't need to be perfect. Close answers are corrected for you, and surnames usually work. At full time you'll see every accepted answer and how everyone else answered.</p></details>
   <div class="foot"><span>Away day #${dayNo(todayStr())}</span><span>${PROMPTS.length} questions in the bank · ${freshLeft()} fresh for free play</span><span>${(st.grounds||[]).length} of ${ALLG.filter(g=>!g[8]).length} grounds visited</span></div>
   ${installHtml()}${acctHtml()}
@@ -1366,7 +1371,18 @@ function start(){
   if(G.lg&&G.lg!=='eng'&&!G.flown&&!reduce()){drawYou();return flyIntro(kickOff)}
   kickOff()}
 function kickOff(){whistle('Kick off!',G.lg!=='eng'?`European away day · ${LEAGUES[G.lg].name}`:'7 questions · 25 seconds each');show('hud','rail','qcard','bar');hud();renderQ();drawYou();follow(1800)}
-function startFree(lg){if(typeof lg!=='string')lg='eng';cancelAnimationFrame(introA);introPos=null;G=makeGame('free','free-'+Date.now()+Math.random(),lg);shown=0;setFocus(lg);drawRoute();drawPins();drawFlight(0,false);start()}
+// Free play: guests get one round a day; signing in with Google unlocks unlimited free play.
+const FREE_GUEST=1;
+const freeUnlimited=()=>typeof ACCT!=='undefined'&&!!ACCT.google;
+function freeLeft(){if(freeUnlimited())return Infinity;const st=store.get();return st.freeDay===todayStr()?Math.max(0,FREE_GUEST-(st.freeN||0)):FREE_GUEST}
+function useFree(){if(freeUnlimited())return;const st=store.get(),t=todayStr();if(st.freeDay!==t){st.freeDay=t;st.freeN=0}st.freeN=(st.freeN||0)+1;store.set(st)}
+function freeNote(){if(freeUnlimited())return 'Unlimited free play: you\'re signed in.';const n=freeLeft();return n>0?`${n} free-play round left today. Sign in with Google for unlimited free play.`:'Today\'s free-play round is used. Sign in with Google for unlimited free play.'}
+function freeGate(){const old=$('fgate');if(old)old.remove();const prev=document.activeElement;const d=document.createElement('div');d.id='fgate';d.className='fgate';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','fgh');
+  const can=typeof DB!=='undefined'&&DB;
+  d.innerHTML=`<div class="fgcard"><h2 id="fgh">That's today's free play</h2><p>Guests get one free-play round a day. ${can?'Sign in with Google for <b>unlimited free play</b>, free. Your stats and streak come with you to any device.':'Come back tomorrow for another round.'}</p>${can?acctHtml():''}<p class="tiny">Today's away day is always free, and a new one starts at midnight.</p><button class="btn ghost" id="fgx">Not now</button></div>`;
+  document.body.appendChild(d);const close=()=>{d.remove();prev&&prev.focus&&prev.focus()};$('fgx').onclick=close;d.onclick=e=>{if(e.target===d)close()};d.onkeydown=e=>{if(e.key==='Escape')close()};
+  (d.querySelector('[data-acct]')||$('fgx')).focus()}
+function startFree(lg){if(typeof lg!=='string')lg='eng';if(freeLeft()<1){freeGate();return}useFree();cancelAnimationFrame(introA);introPos=null;G=makeGame('free','free-'+Date.now()+Math.random(),lg);shown=0;setFocus(lg);drawRoute();drawPins();drawFlight(0,false);start()}
 
 const anim=(id,c)=>{const e=$(id);e.classList.remove('enter','rise');void e.offsetWidth;e.classList.add(c)};
 function renderQ(){
