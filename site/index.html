@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Away Day</title>
-<meta name="description" content="Football's daily away day quiz. 7 questions a day, rarer answers go further. Grounds across England and Europe, and leagues with your mates.">
+<title>Away Day: daily football quiz and Premier League trivia game</title>
+<meta name="description" content="Away Day is a free daily football quiz. Answer 7 Premier League and European football questions a day: the rarer your answer, the further your coach travels. Play with mates in leagues.">
 <meta property="og:title" content="Away Day · football's daily away day quiz">
 <meta property="og:description" content="7 questions a day. Go rare to go further.">
 <meta property="og:type" content="website">
@@ -12,6 +12,14 @@
 <meta property="og:url" content="https://awaydaygame.netlify.app/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#121a26">
+<link rel="canonical" href="https://awaydaygame.netlify.app/">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Away Day">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Away Day","alternateName":"Away Day football quiz","url":"https://awaydaygame.netlify.app/","description":"A free daily football quiz. 7 questions a day about the Premier League and European football; the rarer your answer, the further your coach travels between grounds.","applicationCategory":"GameApplication","operatingSystem":"Any","inLanguage":"en","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <script>
 // Away Day settings. The publishable key is meant to be public: the database rules in supabase/schema.sql protect the data.
@@ -290,6 +298,8 @@ h1,h2,h3,.q,.big,.plus,.code,.lg b,.kpis b{font-family:'Barlow Condensed','Arial
 #snow{display:none}
 .challenge{margin:10px auto 4px;max-width:520px;padding:10px 14px;border-radius:12px;border:2px solid var(--gold,#e0a800);background:rgba(255,207,58,.14);font-weight:700;font-size:15px;line-height:1.35}
 .challenge b{font-size:17px}
+.inst{margin:12px 0 0;text-align:center}.inst-btn{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--blue,#1b4ea6);background:none;color:inherit;font:700 15px Barlow,sans-serif;cursor:pointer}
+.inst-btn svg{width:22px;height:22px}.inst-how{max-width:420px;margin:8px auto 0;font-size:14px;line-height:1.45;text-align:left}.inst-how b{white-space:nowrap}
 .invite{text-align:center;padding:6px 0 4px}.invite h3{font-size:32px;margin:2px 0 4px}.invite .field{justify-content:center}
 :root.xmas{--land:light-dark(#e6eadd,#1f2b25);--eng:light-dark(#d3dfc4,#253a2e);--eng2:light-dark(#c9d8b6,#2c4536);--eng3:light-dark(#e0e8d3,#22362a);--hedge:light-dark(#a9c094,#37543f)}
 .xmas #snow{display:block;position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden;filter:drop-shadow(0 0 1.5px rgba(30,50,70,.45))}
@@ -834,6 +844,23 @@ const CH=(()=>{try{const q=new URLSearchParams(location.search),m=/^(\d{1,5})-(\
   return JSON.parse(sessionStorage.getItem('ad-ch')||'null')}catch(e){return null}})();
 const chWho=()=>CH&&CH.n?CH.n:'Your mate';
 const myShareName=()=>{try{return typeof meDoc==='function'?String(meDoc().name||'').replace(/[^\p{L}\p{N} .'-]/gu,'').trim().slice(0,20):''}catch(e){return ''}};
+// ---------- install as an app (home screen icon) ----------
+let instPrompt=null,instHow=false;
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isPhone=()=>matchMedia('(pointer:coarse)').matches;
+const PHONE_ICON='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/></svg>';
+function installHtml(){
+  if(isStandalone()||(!instPrompt&&!(isIOS()&&isPhone())))return '<div class="inst" id="inst"></div>';
+  const how=isIOS()&&instHow?`<p class="inst-how">In Safari, tap the <b>Share</b> button (the square with an arrow, at the bottom of the screen), scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>. Away Day will sit on your home screen like any other app.</p>`:'';
+  return `<div class="inst" id="inst"><button class="inst-btn" data-inst="1">${PHONE_ICON}<span>Add Away Day to your home screen</span></button>${how}</div>`}
+function refreshInstall(){const el=document.getElementById('inst');if(el)el.outerHTML=installHtml()}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instPrompt=e;refreshInstall()});
+addEventListener('appinstalled',()=>{instPrompt=null;refreshInstall()});
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-inst]');if(!b)return;
+  if(instPrompt){const p=instPrompt;instPrompt=null;try{await p.prompt();await p.userChoice}catch(err){}refreshInstall()}
+  else{instHow=!instHow;refreshInstall()}});
+if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 const canShare=()=>!!navigator.share&&matchMedia('(pointer:coarse)').matches;
 async function shareOut(text,btn,fallbackEl,done){
   if(canShare()){try{await navigator.share({text});return}catch(e){if(e&&e.name==='AbortError')return}}
@@ -1105,7 +1132,7 @@ function renderHome(){
   <p>Everyone gets the same 7 questions and route each day, and no question comes back until the whole bank has been used. Free play gives you a new route and 7 questions you haven't had yet, every time.</p>
   <p>Spelling doesn't need to be perfect. Close answers are corrected for you, and surnames usually work. At full time you'll see every accepted answer and how everyone else answered.</p></details>
   <div class="foot"><span>Away day #${dayNo(todayStr())}</span><span>${PROMPTS.length} questions in the bank · ${freshLeft()} fresh for free play</span><span>${(st.grounds||[]).length} of ${ALLG.filter(g=>!g[8]).length} grounds visited</span></div>
-  ${acctHtml()}
+  ${installHtml()}${acctHtml()}
   <p class="legal"><a href="privacy.html">Privacy</a> · Fan-made. Not affiliated with any league or club.</p>`;
   $('go').onclick=start;$('free').onclick=()=>startFree('eng');$('st').onclick=stats;$('lgs').onclick=renderLeagues;
   for(const b of document.querySelectorAll('.pick button'))b.onclick=()=>startFree(b.dataset.lg);
@@ -1243,6 +1270,7 @@ function renderEnd(tab){
   ${CH&&G.mode==='daily'&&CH.d===dayNo(G.seedStr)?`<p class="challenge">${G.miles>CH.m?`You beat ${esc(chWho())}: <b>${G.miles}</b> to ${CH.m} miles.`:G.miles===CH.m?`Dead level with ${esc(chWho())} on <b>${CH.m} miles</b>.`:`${esc(chWho())} wins this one: <b>${CH.m}</b> to your ${G.miles} miles.`} Send it back to them.</p>`:''}
   <div class="row" style="margin-top:12px"><button class="btn" id="cp">${canShare()?'Share result':'Copy result'}</button><button class="btn ghost" id="lgs">Leagues</button><button class="btn ghost" id="free">Free play</button></div>
   ${typeof acctEndHtml==='function'?acctEndHtml():''}
+  ${installHtml()}
   <textarea class="share" id="sh" readonly>${esc(shareText())}</textarea>
   <div class="tabs" role="tablist"><button class="tab" role="tab" data-t="answers" aria-selected="${endTab==='answers'}">All the answers</button><button class="tab" role="tab" data-t="players" aria-selected="${endTab==='players'}">Today's players</button><button class="tab" role="tab" data-t="leagues" aria-selected="${endTab==='leagues'}">Your leagues</button><button class="tab" role="tab" data-t="trip" aria-selected="${endTab==='trip'}">Your trip</button></div>`;
   let body='';

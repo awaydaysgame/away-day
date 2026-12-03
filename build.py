@@ -11,7 +11,7 @@ def R(a,b,n=1):
 head_old=s[s.index('<link rel="artifact-thumbnail" href="thumb.png">'):s.index('<style>')]
 fontcss=''.join(f"@font-face{{font-family:'Barlow Condensed';font-style:{st};font-weight:{w};font-display:swap;src:url(fonts/barlow-condensed-latin-{w}-{st}.woff2) format('woff2')}}" for st,w in [('normal',600),('normal',700),('normal',800),('italic',700),('italic',800),('italic',900)])
 fontcss+=''.join(f"@font-face{{font-family:'Barlow';font-style:normal;font-weight:{w};font-display:swap;src:url(fonts/barlow-latin-{w}-normal.woff2) format('woff2')}}" for w in (400,500,600,700,800))
-R(head_old,'''<meta name="description" content="Football's daily away day quiz. 7 questions a day, rarer answers go further. Grounds across England and Europe, and leagues with your mates.">
+R(head_old,'''<meta name="description" content="Away Day is a free daily football quiz. Answer 7 Premier League and European football questions a day: the rarer your answer, the further your coach travels. Play with mates in leagues.">
 <meta property="og:title" content="Away Day · football's daily away day quiz">
 <meta property="og:description" content="7 questions a day. Go rare to go further.">
 <meta property="og:type" content="website">
@@ -19,12 +19,21 @@ R(head_old,'''<meta name="description" content="Football's daily away day quiz. 
 <meta property="og:url" content="https://awaydaygame.netlify.app/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#121a26">
+<link rel="canonical" href="https://awaydaygame.netlify.app/">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Away Day">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Away Day","alternateName":"Away Day football quiz","url":"https://awaydaygame.netlify.app/","description":"A free daily football quiz. 7 questions a day about the Premier League and European football; the rarer your answer, the further your coach travels between grounds.","applicationCategory":"GameApplication","operatingSystem":"Any","inLanguage":"en","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/barlow-condensed-latin-800-italic.woff2" as="font" type="font/woff2" crossorigin>
 <script src="config.js"></script>
 <script src="vendor/supabase-2.119.0.js"></script>
 ''')
 R('<style>','<style>\n'+fontcss,1)
+R('<title>Away Day</title>','<title>Away Day: daily football quiz and Premier League trivia game</title>')
 # database layer: Supabase instead of the claude.ai database
 db_old=s[s.index('/* ---------- shared stats + leagues (db) ---------- */'):s.index('function liveTier(qid,name){')]
 R(db_old,open('src/web-db.js.part').read())
@@ -53,12 +62,12 @@ R("/* european days */",""".pnote{position:fixed;left:50%;bottom:max(14px,env(sa
 .acct-msg{color:var(--red)!important;font-weight:700}
 /* european days */""")
 R('''<span>${(st.grounds||[]).length} of ${ALLG.filter(g=>!g[8]).length} grounds visited</span></div>`;''','''<span>${(st.grounds||[]).length} of ${ALLG.filter(g=>!g[8]).length} grounds visited</span></div>
-  ${acctHtml()}
+  ${installHtml()}${acctHtml()}
   <p class="legal"><a href="privacy.html">Privacy</a> · Fan-made. Not affiliated with any league or club.</p>`;''')
 R("renderHome();\nconst readJoin","renderHome();\ntry{if(!localStorage.getItem('ad-privacy')){$('pnote').classList.remove('hide');$('pok').onclick=()=>{try{localStorage.setItem('ad-privacy','1')}catch(e){}$('pnote').classList.add('hide')}}}catch(e){}\nconst readJoin")
 out='site/'
 os.makedirs(out,exist_ok=True)
-for f in ['config.js','favicon.svg','og.png','privacy.html','_headers']: shutil.copy('assets/'+f,out+f)
+for f in ['config.js','favicon.svg','og.png','privacy.html','_headers','manifest.webmanifest','sw.js','robots.txt','sitemap.xml','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png']: shutil.copy('assets/'+f,out+f)
 os.makedirs(out,exist_ok=True)
 open(out+'index.html','w').write(s)
 m=re.search(r'<script>\n(\{.*\})\n</script>',s,re.S);pass

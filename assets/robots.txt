@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://awaydaygame.netlify.app/sitemap.xml
