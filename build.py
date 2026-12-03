@@ -19,6 +19,7 @@ R(head_old,'''<meta name="description" content="Away Day is a free daily footbal
 <meta property="og:url" content="https://awaydaygame.netlify.app/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#121a26">
+<meta name="google-site-verification" content="bsW-ZcnBl-lEjTI2ICXu4jX97SkTj6q_o7QBoUwsFLU">
 <link rel="canonical" href="https://awaydaygame.netlify.app/">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
