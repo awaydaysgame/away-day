@@ -19,3 +19,11 @@ Every week, about 10 new English questions are drafted, every answer is checked 
 3. `node tools/deck.mjs schedule --from <date 8 days from today>`. This keeps the next week exactly as planned (so approving any time this week never changes a day that is already being played) and puts the new questions in from that date.
 4. `python3 build.py`, then `node tools/deck.mjs check`. Both must pass.
 5. Open a pull request to `main` listing each new question, its answers with tiers, the sources used, and the date the new questions start appearing.
+
+## European questions
+
+European days (Spain, Italy, Germany, France) use planned sets of 7 per visit, kept in `src/deck.json` under `lg`.
+
+- To add European questions, append them to `src/prompts-new.js` with the country as a fifth field (`'esp'`, `'ita'`, `'ger'` or `'fra'`).
+- Set `lgLocked` in `src/deck.json` to the number of visits each country has already had (played days must never change), then run `node tools/deck.mjs plan-europe`, `python3 build.py` and `node tools/deck.mjs check`.
+- A question whose full answer list is under 6 answers goes in `retired` instead of being edited.

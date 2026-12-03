@@ -504,7 +504,7 @@ function dealByCat(ids,r){
   return out}
 // The daily deck: day n takes the next 7 English questions from a planned order.
 // Fixed in src/deck.json so that adding questions never changes a day that has already been played.
-const DECK=__DECK__.eng;
+const DECKJ=__DECK__,DECK=DECKJ.eng;
 const LDECK={};for(const lg of Object.keys(ABROAD))LDECK[lg]=dealByCat(PROMPTS.filter(p=>p.lg===lg).map(p=>p.id),rng(hsh('deck-'+lg)));
 // European away days: about one day in five, at least once a week, never two days running and never the same country twice in a row.
 const ABR=Object.keys(ABROAD),SCHED=[{lg:'eng',v:0}];
@@ -520,7 +520,7 @@ function sched(n){
 const leagueOn=ds=>sched(dayNo(ds)).lg;
 function nextAbroad(){const n=dayNo(todayStr());for(let d=n+1;d<=n+8;d++){const x=sched(d);if(x.lg!=='eng')return{d,lg:x.lg}}return null}
 function dailyQs(n){const sc=sched(n);
-  if(sc.lg!=='eng'){const D=LDECK[sc.lg],L=D.length,s0=(sc.v*7)%L;return Array.from({length:7},(_,i)=>D.at((s0+i)%L))}
+  if(sc.lg!=='eng'){const P=DECKJ.lg&&DECKJ.lg[sc.lg];if(P&&P.length){const v=P.at(sc.v%P.length);if(v)return v}const D=LDECK[sc.lg],L=D.length,s0=(sc.v*7)%L;return Array.from({length:7},(_,i)=>D.at((s0+i)%L))}
   const L=DECK.length,s0=(((n-1)*7)%L+L)%L;return Array.from({length:7},(_,i)=>DECK.at((s0+i)%L))}
 // Free play: never repeats a question you have already had (free play or today's daily) until you have seen them all.
 function freeQs(r,lg){lg=lg||'eng';

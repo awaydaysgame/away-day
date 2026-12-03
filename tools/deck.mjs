@@ -38,6 +38,8 @@ function check(){
   const deck=DECKJ.eng;
   for(const id of deck)if(!Q[id]||Q[id].lg!=='eng')errs.push(`deck: ${id} is not an English question`);
   const missing=ENG.filter(id=>!deck.includes(id));if(missing.length)errs.push(`deck: ${missing.length} English questions are not scheduled yet (${missing.join(', ')}); run schedule`);
+  for(const [lg,vs] of Object.entries(DECKJ.lg||{}))vs.forEach((v,i)=>{if(v.length!==7||new Set(v).size!==7)errs.push(`europe: ${lg} visit ${i+1} needs 7 different questions`);for(const id of v)if(!Q[id]||Q[id].lg!==lg)errs.push(`europe: ${lg} visit ${i+1} has #${id}, not a ${lg} question`);if(i>=(DECKJ.lgLocked||{})[lg]&&v.some(id=>(DECKJ.retired||[]).includes(id)))errs.push(`europe: ${lg} visit ${i+1} uses a retired question`)});
+  for(const lg of ['esp','ita','ger','fra'])if(!(DECKJ.lg||{})[lg])errs.push(`europe: no visits planned for ${lg}; run plan-europe`);
   for(let i=0;i+7<=deck.length;i+=7){const w=deck.slice(i,i+7);if(new Set(w).size<7)errs.push(`deck: repeat within ${dateOf(i/7+1)}`)}
   const planned=Math.floor(deck.length/7),today=dayNo(new Date().toISOString().slice(0,10));
   if(planned<today+30)errs.push(`deck: only planned up to ${dateOf(planned)}; run schedule`);
@@ -62,10 +64,27 @@ function schedule(from){
   DECKJ.eng=out;fs.writeFileSync(deckFile,JSON.stringify(DECKJ));
   console.log(`kept ${keep.length/7} days before ${from} unchanged; scheduled ${fresh.length} new question(s) from ${from}; planned to ${dateOf(Math.floor(out.length/7))}`)}
 
+// European days: each country's visits are planned as fixed sets of 7 in deck.json (lg.<country>[visit]).
+// Visits already played are counted in lgLocked and never change. Retired questions are left out of new visits.
+function planEurope(){
+  const L=DECKJ.lg=DECKJ.lg||{},locked=DECKJ.lgLocked=DECKJ.lgLocked||{},ret=new Set(DECKJ.retired||[]);
+  for(const lg of ['esp','ita','ger','fra']){
+    const keep=(L[lg]||[]).slice(0,locked[lg]||0),used=new Set(keep.flat());
+    const pool=Q.filter(p=>p.lg===lg&&!ret.has(p.id)).map(p=>p.id);
+    const fresh=pool.filter(id=>!used.has(id)),old=pool.filter(id=>used.has(id));
+    let seq=[...dealByCat(fresh,rng(hsh('eu-fresh-'+lg+'-'+keep.length))),...dealByCat(old,rng(hsh('eu-old-'+lg+'-'+keep.length)))],c=0;
+    while(seq.length<40*7){const last=new Set(seq.slice(-Math.min(pool.length-7,14)));const cyc=dealByCat(pool,rng(hsh('eu-cyc-'+lg+'-'+(c++))));seq.push(...cyc.filter(x=>!last.has(x)),...cyc.filter(x=>last.has(x)))}
+    const visits=[...keep];
+    for(let i=0;visits.length<40;i+=7){let v=[...new Set(seq.slice(i,i+7))];let k=i+7;while(v.length<7&&k<seq.length){if(!v.includes(seq[k]))v.push(seq[k]);k++}visits.push(v.slice(0,7))}
+    L[lg]=visits}
+  fs.writeFileSync(deckFile,JSON.stringify(DECKJ));
+  console.log('European visits planned:',Object.entries(DECKJ.lg).map(([k,v])=>`${k} ${v.length} (locked ${locked[k]||0})`).join(', '))}
+
 function show(from,days=7){const fd=dayNo(from);for(let n=fd;n<fd+days;n++){const ids=DECKJ.eng.slice((n-1)*7,(n-1)*7+7);console.log(`${dateOf(n)} (day ${n}; European days use their own questions instead):`);ids.forEach(id=>console.log(`   #${id} ${Q[id].cat}: ${Q[id].q}`))}}
 
 const [cmd,...args]=process.argv.slice(2);
 if(cmd==='check')check();
 else if(cmd==='schedule'){const i=args.indexOf('--from');schedule(args[i+1])}
+else if(cmd==='plan-europe')planEurope();
 else if(cmd==='show')show(args[0],+(args[1]||7));
 else{console.log('usage: check | schedule --from YYYY-MM-DD | show YYYY-MM-DD [days]');process.exit(1)}
